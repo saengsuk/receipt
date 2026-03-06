@@ -1,0 +1,70 @@
+package templates
+
+import (
+	"fmt"
+	"receipt/internal/session"
+	"strconv"
+)
+
+// CartSection is returned by HTMX cart endpoints and replaces #cart-section innerHTML.
+templ CartSection(cart []session.CartItem, total float64, errMsg string) {
+	if errMsg != "" {
+		<p class="pico-color-red-500">{ errMsg }</p>
+	}
+	if len(cart) == 0 {
+		<p><em>No items in cart.</em></p>
+	} else {
+		<figure>
+			<table>
+				<thead>
+					<tr>
+						<th>Code</th>
+						<th>Description</th>
+						<th>Unit Price</th>
+						<th>Qty</th>
+						<th>Subtotal</th>
+						<th></th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, item := range cart {
+						<tr>
+							<td>{ item.Code }</td>
+							<td>{ item.Description }</td>
+							<td>{ fmt.Sprintf("฿%.2f", item.Price) }</td>
+							<td>
+								<input
+									type="number"
+									name="quantity"
+									value={ strconv.Itoa(item.Quantity) }
+									min="1"
+									style="width:5rem"
+									hx-post={ fmt.Sprintf("/cart/update/%s", item.Code) }
+									hx-trigger="change"
+									hx-target="#cart-section"
+									hx-swap="innerHTML"
+									hx-include="this"
+								/>
+							</td>
+							<td>{ fmt.Sprintf("฿%.2f", item.Subtotal()) }</td>
+							<td>
+								<button
+									class="outline contrast"
+									hx-delete={ fmt.Sprintf("/cart/remove/%s", item.Code) }
+									hx-target="#cart-section"
+									hx-swap="innerHTML"
+								>✕</button>
+							</td>
+						</tr>
+					}
+				</tbody>
+				<tfoot>
+					<tr>
+						<td colspan="4"><strong>Total</strong></td>
+						<td colspan="2"><strong>{ fmt.Sprintf("฿%.2f", total) }</strong></td>
+					</tr>
+				</tfoot>
+			</table>
+		</figure>
+	}
+}

@@ -1,0 +1,88 @@
+package templates
+
+import (
+	"fmt"
+	"receipt/internal/db"
+)
+
+// ReceiptHTML renders the full receipt HTML used for PDF generation and reprint.
+// logoDataURI should be a base64-encoded data URI (data:image/png;base64,...).
+templ ReceiptHTML(receipt db.Receipt, student db.Student, items []db.ReceiptItem, logoDataURI string) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="UTF-8"/>
+			<style>
+				body { font-family: Arial, sans-serif; margin: 40px; color: #000; }
+				.header { text-align: center; margin-bottom: 24px; }
+				.header img { height: 80px; }
+				.header h1 { font-size: 1.4em; margin: 8px 0 4px; }
+				.meta { margin-bottom: 20px; }
+				.meta p { margin: 2px 0; }
+				table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+				th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+				th { background: #f0f0f0; }
+				.total-row td { font-weight: bold; }
+				.comment { margin-bottom: 16px; padding: 8px 12px; border-left: 3px solid #ccc; }
+			.comment p { margin: 4px 0 0; }
+			.footer { text-align: center; margin-top: 32px; font-size: 0.85em; color: #555; }
+			</style>
+		</head>
+		<body>
+			<div class="header">
+				if logoDataURI != "" {
+					<img src={ logoDataURI } alt="School Logo"/>
+				}
+				<h1>The American School of Bangkok</h1>
+				<p>Official School Uniform Receipt</p>
+			</div>
+			<div class="meta">
+				<p><strong>Receipt #:</strong> { fmt.Sprintf("%d", receipt.ID) }</p>
+				<p><strong>Date:</strong> { receipt.CreatedAt.Format("02 Jan 2006 15:04") }</p>
+				<p><strong>Student Name:</strong> { student.FullName }</p>
+				<p><strong>Student ID:</strong> { student.StudentID }</p>
+				if student.Email != "" {
+					<p><strong>Email:</strong> { student.Email }</p>
+				}
+			</div>
+			<table>
+				<thead>
+					<tr>
+						<th>Code</th>
+						<th>Description</th>
+						<th>Unit Price</th>
+						<th>Qty</th>
+						<th>Subtotal</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, item := range items {
+						<tr>
+							<td>{ item.ItemCode }</td>
+							<td>{ item.ItemDescription }</td>
+							<td>{ fmt.Sprintf("฿%.2f", item.ItemPrice) }</td>
+							<td>{ fmt.Sprintf("%d", item.Quantity) }</td>
+							<td>{ fmt.Sprintf("฿%.2f", item.Subtotal) }</td>
+						</tr>
+					}
+				</tbody>
+				<tfoot>
+					<tr class="total-row">
+						<td colspan="4">Grand Total</td>
+						<td>{ fmt.Sprintf("฿%.2f", receipt.Total) }</td>
+					</tr>
+				</tfoot>
+			</table>
+			if receipt.Comment != "" {
+				<div class="comment">
+					<strong>Notes:</strong>
+					<p>{ receipt.Comment }</p>
+				</div>
+			}
+			<div class="footer">
+				<p>Items may be exchanged within 7 days of purchase in original condition with tags attached and receipt required.</p>
+				<p>This is an official school uniform receipt.</p>
+			</div>
+		</body>
+	</html>
+}

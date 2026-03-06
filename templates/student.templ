@@ -1,0 +1,19 @@
+package templates
+
+import "receipt/internal/db"
+
+// StudentFragment is returned by HTMX student lookup and replaces #student-info innerHTML.
+templ StudentFragment(student *db.Student, errMsg string) {
+	if errMsg != "" {
+		<p class="pico-color-red-500">{ errMsg }</p>
+	}
+	if student != nil {
+		<article>
+			<p>
+				<strong>{ student.FullName }</strong><br/>
+				ID: { student.StudentID }<br/>
+				{ student.Email }
+			</p>
+		</article>
+	}
+}

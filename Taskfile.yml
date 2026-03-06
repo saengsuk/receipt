@@ -1,0 +1,58 @@
+version: '3'
+
+tasks:
+  generate:
+    desc: Compile .templ files to Go
+    sources:
+      - templates/**/*.templ
+    generates:
+      - templates/**/*_templ.go
+    cmds:
+      - templ generate
+
+  build:
+    desc: Build the receipt binary
+    deps: [generate]
+    sources:
+      - '**/*.go'
+      - go.mod
+    generates:
+      - receipt
+    cmds:
+      - go build -o receipt ./cmd/
+
+  run:
+    desc: Build and run the server
+    deps: [build]
+    cmds:
+      - ./receipt {{.CLI_ARGS}}
+
+  dev:
+    desc: Generate templates and run without producing a binary
+    deps: [generate]
+    cmds:
+      - go run ./cmd/ {{.CLI_ARGS}}
+
+  seed:
+    desc: Run the server with -seed to populate sample items
+    deps: [build]
+    cmds:
+      - ./receipt -seed {{.CLI_ARGS}}
+
+  build-linux:
+    desc: Cross-compile for Linux amd64 (for server deployment)
+    deps: [generate]
+    cmds:
+      - GOOS=linux GOARCH=amd64 go build -o receipt-linux-amd64 ./cmd/
+
+  tidy:
+    desc: Tidy Go module dependencies
+    cmds:
+      - go mod tidy
+
+  clean:
+    desc: Remove build artifacts, generated template files, and the SQLite database
+    cmds:
+      - rm -f receipt
+      - rm -f receipt.db
+      - find templates -name '*_templ.go' -delete

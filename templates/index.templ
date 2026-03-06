@@ -1,0 +1,70 @@
+package templates
+
+import (
+	"receipt/internal/db"
+	"receipt/internal/session"
+)
+
+templ IndexPage(cart []session.CartItem, total float64, student *db.Student, errMsg string) {
+	@Layout("POS") {
+		if errMsg != "" {
+			<article class="pico-background-red-100">
+				<p>{ errMsg }</p>
+			</article>
+		}
+		<section>
+			<h2>Scan Item</h2>
+			<input
+				id="barcode-input"
+				type="text"
+				name="code"
+				placeholder="Scan barcode or type item code, then press Enter…"
+				autocomplete="off"
+				autofocus
+				hx-post="/cart/add"
+				hx-trigger="keyup[key=='Enter']"
+				hx-target="#cart-section"
+				hx-swap="innerHTML"
+				hx-include="this"
+			/>
+			<script>
+				(function() {
+					var input = document.getElementById('barcode-input');
+					input.addEventListener('htmx:afterRequest', function() {
+						this.value = '';
+						this.focus();
+					});
+				})();
+			</script>
+		</section>
+		<div id="cart-section">
+			@CartSection(cart, total, "")
+		</div>
+		<hr/>
+		<section>
+			<h2>Student</h2>
+			<input
+				type="text"
+				name="student_id"
+				placeholder="Enter student ID, then press Enter or Tab…"
+				autocomplete="off"
+				hx-post="/student/lookup"
+				hx-trigger="blur, keyup[key=='Enter']"
+				hx-target="#student-info"
+				hx-swap="innerHTML"
+				hx-include="this"
+			/>
+			<div id="student-info">
+				@StudentFragment(student, "")
+			</div>
+		</section>
+		<form method="POST" action="/receipt">
+			<hr/>
+			<label for="comment">
+				Memo / Notes (optional)
+				<textarea id="comment" name="comment" placeholder="Staff notes or special instructions…" rows="2"></textarea>
+			</label>
+			<button type="submit">Generate Receipt &amp; Download PDF</button>
+		</form>
+	}
+}

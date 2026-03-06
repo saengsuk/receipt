@@ -1,0 +1,66 @@
+package templates
+
+import (
+	"fmt"
+	"receipt/internal/db"
+)
+
+templ AdminReceiptsPage(receipts []db.ReceiptWithStudent) {
+	@Layout("Admin — Receipts") {
+		<h1>Receipts</h1>
+		<form
+			hx-get="/admin/receipts"
+			hx-target="#receipt-rows"
+			hx-swap="innerHTML"
+			hx-trigger="input delay:400ms from:input, submit"
+		>
+			<div class="grid">
+				<input type="text" name="student_id" placeholder="Filter by student ID…"/>
+				<input type="date" name="date_from" placeholder="From date"/>
+				<input type="date" name="date_to" placeholder="To date"/>
+				<button type="submit">Search</button>
+			</div>
+		</form>
+		<figure>
+			<table>
+				<thead>
+					<tr>
+						<th>#</th>
+						<th>Student</th>
+						<th>Student ID</th>
+						<th>Email</th>
+						<th>Total</th>
+						<th>Date</th>
+						<th>Actions</th>
+					</tr>
+				</thead>
+				<tbody id="receipt-rows">
+					@AdminReceiptRows(receipts)
+				</tbody>
+			</table>
+		</figure>
+	}
+}
+
+templ AdminReceiptRows(receipts []db.ReceiptWithStudent) {
+	if len(receipts) == 0 {
+		<tr>
+			<td colspan="7"><em>No receipts found.</em></td>
+		</tr>
+	}
+	for _, rws := range receipts {
+		<tr>
+			<td>{ fmt.Sprintf("%d", rws.Receipt.ID) }</td>
+			<td>{ rws.Student.FullName }</td>
+			<td>{ rws.Student.StudentID }</td>
+			<td>{ rws.Student.Email }</td>
+			<td>{ fmt.Sprintf("฿%.2f", rws.Receipt.Total) }</td>
+			<td>{ rws.Receipt.CreatedAt.Format("02 Jan 2006 15:04") }</td>
+			<td>
+				<a href={ templ.SafeURL(fmt.Sprintf("/admin/receipts/%d/pdf", rws.Receipt.ID)) } role="button" class="outline">
+					Reprint PDF
+				</a>
+			</td>
+		</tr>
+	}
+}

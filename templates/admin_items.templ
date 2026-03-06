@@ -1,0 +1,184 @@
+package templates
+
+import (
+	"fmt"
+	"receipt/internal/db"
+)
+
+func itemSortHref(col, currentBy, currentDir string) string {
+	dir := "asc"
+	if col == currentBy && currentDir == "asc" {
+		dir = "desc"
+	}
+	return fmt.Sprintf("/admin/items?sort=%s&dir=%s", col, dir)
+}
+
+func itemSortLabel(col, currentBy, currentDir string) string {
+	if col != currentBy {
+		return ""
+	}
+	if currentDir == "asc" {
+		return " ▲"
+	}
+	return " ▼"
+}
+
+templ AdminItemsPage(items []db.Item, sortBy, sortDir string) {
+	@Layout("Admin — Items") {
+		<h1>Items</h1>
+		<details>
+			<summary>Add New Item</summary>
+			<form
+				hx-post="/admin/items"
+				hx-target="body"
+				hx-swap="outerHTML"
+			>
+				<div class="grid">
+					<input type="text" name="code" placeholder="Code (e.g. UNF-006)" required/>
+					<input type="text" name="barcode" placeholder="Barcode (optional)"/>
+					<input type="text" name="description" placeholder="Description" required/>
+					<input type="number" name="price" placeholder="Price" step="0.01" min="0" required/>
+				</div>
+				<button type="submit">Add Item</button>
+			</form>
+		</details>
+		<details>
+			<summary>Import from CSV</summary>
+			<p><small>Format: <code>code, description, price, barcode</code> (barcode optional, no header row)</small></p>
+			<form
+				hx-post="/admin/items/import"
+				hx-target="body"
+				hx-swap="outerHTML"
+				hx-encoding="multipart/form-data"
+			>
+				<input type="file" name="csv" accept=".csv" required/>
+				<button type="submit">Import</button>
+			</form>
+		</details>
+		<figure>
+			<table>
+				<thead>
+					<tr>
+						<th><a href={ templ.SafeURL(itemSortHref("code", sortBy, sortDir)) }>Code{ itemSortLabel("code", sortBy, sortDir) }</a></th>
+						<th>Barcode</th>
+						<th><a href={ templ.SafeURL(itemSortHref("description", sortBy, sortDir)) }>Description{ itemSortLabel("description", sortBy, sortDir) }</a></th>
+						<th><a href={ templ.SafeURL(itemSortHref("price", sortBy, sortDir)) }>Price{ itemSortLabel("price", sortBy, sortDir) }</a></th>
+						<th><a href={ templ.SafeURL(itemSortHref("active", sortBy, sortDir)) }>Status{ itemSortLabel("active", sortBy, sortDir) }</a></th>
+						<th>Actions</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, item := range items {
+						@AdminItemRow(item)
+					}
+				</tbody>
+			</table>
+		</figure>
+	}
+}
+
+templ AdminItemRow(item db.Item) {
+	<tr id={ fmt.Sprintf("item-row-%d", item.ID) }>
+		<td>{ item.Code }</td>
+		<td>
+			if item.Barcode != "" {
+				<code>{ item.Barcode }</code>
+			} else {
+				<span class="pico-color-grey-400">—</span>
+			}
+		</td>
+		<td>{ item.Description }</td>
+		<td>{ fmt.Sprintf("฿%.2f", item.Price) }</td>
+		<td>
+			if item.Active {
+				<span>Active</span>
+			} else {
+				<span class="pico-color-red-500">Inactive</span>
+			}
+		</td>
+		<td>
+			<button
+				class="outline"
+				hx-get={ fmt.Sprintf("/admin/items/%d/edit", item.ID) }
+				hx-target={ fmt.Sprintf("#item-row-%d", item.ID) }
+				hx-swap="outerHTML"
+			>Edit</button>
+			<button
+				class="outline"
+				hx-patch={ fmt.Sprintf("/admin/items/%d/toggle", item.ID) }
+				hx-target="body"
+				hx-swap="outerHTML"
+			>
+				if item.Active {
+					Deactivate
+				} else {
+					Activate
+				}
+			</button>
+			<button
+				class="outline pico-color-red-500"
+				hx-delete={ fmt.Sprintf("/admin/items/%d", item.ID) }
+				hx-target="body"
+				hx-swap="outerHTML"
+				hx-confirm="Delete this item?"
+			>Delete</button>
+		</td>
+	</tr>
+}
+
+templ AdminItemEditRow(item db.Item) {
+	<tr id={ fmt.Sprintf("item-row-%d", item.ID) }>
+		<td>{ item.Code }</td>
+		<td>
+			<input
+				type="text"
+				name="barcode"
+				value={ item.Barcode }
+				placeholder="Barcode (optional)"
+				style="margin:0"
+			/>
+		</td>
+		<td>
+			<input
+				type="text"
+				name="description"
+				value={ item.Description }
+				required
+				style="margin:0"
+			/>
+		</td>
+		<td>
+			<input
+				type="number"
+				name="price"
+				value={ fmt.Sprintf("%.2f", item.Price) }
+				step="0.01"
+				min="0"
+				required
+				style="margin:0"
+			/>
+		</td>
+		<td>
+			if item.Active {
+				<span>Active</span>
+			} else {
+				<span class="pico-color-red-500">Inactive</span>
+			}
+		</td>
+		<td>
+			<button
+				class="outline"
+				hx-patch={ fmt.Sprintf("/admin/items/%d", item.ID) }
+				hx-target="body"
+				hx-swap="outerHTML"
+				hx-include={ fmt.Sprintf("#item-row-%d input", item.ID) }
+			>Save</button>
+			<button
+				class="outline"
+				hx-get={ fmt.Sprintf("/admin/items/%d/row", item.ID) }
+				hx-target={ fmt.Sprintf("#item-row-%d", item.ID) }
+				hx-swap="outerHTML"
+			>Cancel</button>
+		</td>
+	</tr>
+}

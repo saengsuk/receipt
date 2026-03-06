@@ -1,0 +1,18 @@
+# Binaries
+receipt
+receipt-linux-amd64
+
+# Database
+*.db
+*.db-shm
+*.db-wal
+
+# Task runner cache
+.task/
+
+# Go build cache
+*.test
+*.out
+
+# OS
+.DS_Store

@@ -1,0 +1,148 @@
+package templates
+
+import (
+	"fmt"
+	"receipt/internal/db"
+)
+
+func studentSortHref(col, currentBy, currentDir string) string {
+	dir := "asc"
+	if col == currentBy && currentDir == "asc" {
+		dir = "desc"
+	}
+	return fmt.Sprintf("/admin/students?sort=%s&dir=%s", col, dir)
+}
+
+func studentSortLabel(col, currentBy, currentDir string) string {
+	if col != currentBy {
+		return ""
+	}
+	if currentDir == "asc" {
+		return " ▲"
+	}
+	return " ▼"
+}
+
+templ AdminStudentsPage(students []db.Student, sortBy, sortDir string) {
+	@Layout("Admin — Students") {
+		<h1>Students</h1>
+		<details>
+			<summary>Add New Student</summary>
+			<form
+				hx-post="/admin/students"
+				hx-target="body"
+				hx-swap="outerHTML"
+			>
+				<div class="grid">
+					<input type="text" name="student_id" placeholder="Student ID" required/>
+					<input type="text" name="full_name" placeholder="Full Name" required/>
+					<input type="email" name="email" placeholder="Email (optional)"/>
+				</div>
+				<button type="submit">Add Student</button>
+			</form>
+		</details>
+		<details>
+			<summary>Import from CSV</summary>
+			<p><small>Format: <code>student_id, full_name, email</code> (email optional, no header row)</small></p>
+			<form
+				hx-post="/admin/students/import"
+				hx-target="body"
+				hx-swap="outerHTML"
+				hx-encoding="multipart/form-data"
+			>
+				<input type="file" name="csv" accept=".csv" required/>
+				<button type="submit">Import</button>
+			</form>
+		</details>
+		<figure>
+			<table>
+				<thead>
+					<tr>
+						<th><a href={ templ.SafeURL(studentSortHref("student_id", sortBy, sortDir)) }>Student ID{ studentSortLabel("student_id", sortBy, sortDir) }</a></th>
+						<th><a href={ templ.SafeURL(studentSortHref("full_name", sortBy, sortDir)) }>Full Name{ studentSortLabel("full_name", sortBy, sortDir) }</a></th>
+						<th><a href={ templ.SafeURL(studentSortHref("email", sortBy, sortDir)) }>Email{ studentSortLabel("email", sortBy, sortDir) }</a></th>
+						<th>Actions</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, s := range students {
+						@AdminStudentRow(s)
+					}
+					if len(students) == 0 {
+						<tr>
+							<td colspan="4"><em>No students yet.</em></td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</figure>
+	}
+}
+
+templ AdminStudentRow(s db.Student) {
+	<tr id={ fmt.Sprintf("student-row-%d", s.ID) }>
+		<td>{ s.StudentID }</td>
+		<td>{ s.FullName }</td>
+		<td>
+			if s.Email != "" {
+				{ s.Email }
+			} else {
+				<span class="pico-color-grey-400">—</span>
+			}
+		</td>
+		<td>
+			<button
+				class="outline"
+				hx-get={ fmt.Sprintf("/admin/students/%d/edit", s.ID) }
+				hx-target={ fmt.Sprintf("#student-row-%d", s.ID) }
+				hx-swap="outerHTML"
+			>Edit</button>
+			<button
+				class="outline pico-color-red-500"
+				hx-delete={ fmt.Sprintf("/admin/students/%d", s.ID) }
+				hx-target="body"
+				hx-swap="outerHTML"
+				hx-confirm="Delete this student?"
+			>Delete</button>
+		</td>
+	</tr>
+}
+
+templ AdminStudentEditRow(s db.Student) {
+	<tr id={ fmt.Sprintf("student-row-%d", s.ID) }>
+		<td>{ s.StudentID }</td>
+		<td>
+			<input
+				type="text"
+				name="full_name"
+				value={ s.FullName }
+				required
+				style="margin:0"
+			/>
+		</td>
+		<td>
+			<input
+				type="email"
+				name="email"
+				value={ s.Email }
+				placeholder="Email (optional)"
+				style="margin:0"
+			/>
+		</td>
+		<td>
+			<button
+				class="outline"
+				hx-patch={ fmt.Sprintf("/admin/students/%d", s.ID) }
+				hx-target="body"
+				hx-swap="outerHTML"
+				hx-include={ fmt.Sprintf("#student-row-%d input", s.ID) }
+			>Save</button>
+			<button
+				class="outline"
+				hx-get={ fmt.Sprintf("/admin/students/%d/row", s.ID) }
+				hx-target={ fmt.Sprintf("#student-row-%d", s.ID) }
+				hx-swap="outerHTML"
+			>Cancel</button>
+		</td>
+	</tr>
+}
