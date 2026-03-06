@@ -37,6 +37,13 @@ func (r *receiptRepo) Create(studentID int64, items []ReceiptItem, total float64
 		if err != nil {
 			return nil, err
 		}
+		_, err = tx.Exec(`
+			INSERT INTO stock_movements (item_id, quantity_change, reason, receipt_id)
+			VALUES (?, ?, 'SALE', ?)
+		`, item.ItemID, -item.Quantity, receiptID)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	if err := tx.Commit(); err != nil {

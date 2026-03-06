@@ -44,3 +44,18 @@ type ReceiptWithStudent struct {
 	Student Student
 	Items   []ReceiptItem
 }
+
+type StockMovement struct {
+	ID             int64
+	ItemID         int64
+	QuantityChange int
+	Reason         string
+	Note           string
+	ReceiptID      *int64
+	CreatedAt      time.Time
+}
+
+type ItemWithStock struct {
+	Item         Item
+	CurrentStock int
+}

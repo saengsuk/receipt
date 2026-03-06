@@ -50,6 +50,7 @@ func main() {
 		Items:       db.NewItemRepository(database),
 		Students:    db.NewStudentRepository(database),
 		Receipts:    db.NewReceiptRepository(database),
+		Stock:       db.NewStockRepository(database),
 		Sessions:    session.NewStore(),
 		LogoDataURI: logoDataURI,
 		PDF:         pdf.Generate,
@@ -93,6 +94,11 @@ func main() {
 		r.Patch("/students/{id}", h.UpdateStudent)
 		r.Delete("/students/{id}", h.DeleteStudent)
 		r.Post("/students/import", h.ImportStudents)
+
+		r.Get("/stock", h.AdminStock)
+		r.Post("/stock/restock", h.AdminRestock)
+		r.Post("/stock/swap", h.AdminSwap)
+		r.Get("/stock/{item_id}/movements", h.AdminStockMovements)
 	})
 
 	log.Printf("listening on %s", *addr)

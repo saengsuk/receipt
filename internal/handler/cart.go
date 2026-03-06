@@ -22,18 +22,24 @@ func (h *Handler) AddToCart(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			errMsg = "Item not found: " + code
 		} else {
-			sess.AddOrIncrement(session.CartItem{
-				ItemID:      item.ID,
-				Code:        item.Code,
-				Description: item.Description,
-				Price:       item.Price,
-				Quantity:    1,
-			})
+			stock := h.Stock.CurrentStock(item.ID)
+			inCart := sess.CartQuantity(item.ID)
+			if stock <= inCart {
+				errMsg = item.Description + " is out of stock."
+			} else {
+				sess.AddOrIncrement(session.CartItem{
+					ItemID:      item.ID,
+					Code:        item.Code,
+					Description: item.Description,
+					Price:       item.Price,
+					Quantity:    1,
+				})
+			}
 		}
 	}
 
 	cart, total := sess.Snapshot()
-	renderHTML(w, http.StatusOK, templates.CartSection(cart, total, errMsg))
+	renderHTML(w, http.StatusOK, templates.CartSection(cart, total, errMsg, h.buildStockMap(cart)))
 }
 
 func (h *Handler) UpdateCartItem(w http.ResponseWriter, r *http.Request) {
@@ -43,7 +49,7 @@ func (h *Handler) UpdateCartItem(w http.ResponseWriter, r *http.Request) {
 	sess.UpdateQuantity(code, qty)
 
 	cart, total := sess.Snapshot()
-	renderHTML(w, http.StatusOK, templates.CartSection(cart, total, ""))
+	renderHTML(w, http.StatusOK, templates.CartSection(cart, total, "", h.buildStockMap(cart)))
 }
 
 func (h *Handler) RemoveCartItem(w http.ResponseWriter, r *http.Request) {
@@ -52,5 +58,5 @@ func (h *Handler) RemoveCartItem(w http.ResponseWriter, r *http.Request) {
 	sess.Remove(code)
 
 	cart, total := sess.Snapshot()
-	renderHTML(w, http.StatusOK, templates.CartSection(cart, total, ""))
+	renderHTML(w, http.StatusOK, templates.CartSection(cart, total, "", h.buildStockMap(cart)))
 }

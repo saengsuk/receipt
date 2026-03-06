@@ -42,7 +42,7 @@ func Layout(title string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, " — Uniform Shop</title><link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css\"><script src=\"https://unpkg.com/htmx.org@2/dist/htmx.min.js\"></script></head><body><header class=\"container-fluid\"><nav><ul><li><img src=\"/static/logo.png\" height=\"48\" alt=\"School Logo\"></li><li><strong>Uniform Shop</strong></li></ul><ul><li><a href=\"/\">POS</a></li><li><a href=\"/admin/receipts\">Receipts</a></li><li><a href=\"/admin/items\">Items</a></li><li><a href=\"/admin/students\">Students</a></li></ul></nav></header><main class=\"container\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, " — Uniform Shop</title><link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css\"><script src=\"https://unpkg.com/htmx.org@2/dist/htmx.min.js\"></script></head><body><header class=\"container-fluid\"><nav><ul><li><img src=\"/static/logo.png\" height=\"48\" alt=\"School Logo\"></li><li><strong>Uniform Shop</strong></li></ul><ul><li><a href=\"/\">POS</a></li><li><a href=\"/admin/receipts\">Receipts</a></li><li><a href=\"/admin/items\">Items</a></li><li><a href=\"/admin/students\">Students</a></li><li><a href=\"/admin/stock\">Stock</a></li></ul></nav></header><main class=\"container\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

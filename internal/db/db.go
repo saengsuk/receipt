@@ -56,6 +56,16 @@ func migrate(database *sql.DB) error {
 			quantity         INTEGER NOT NULL,
 			subtotal         REAL    NOT NULL
 		);
+
+		CREATE TABLE IF NOT EXISTS stock_movements (
+			id              INTEGER PRIMARY KEY AUTOINCREMENT,
+			item_id         INTEGER NOT NULL REFERENCES items(id),
+			quantity_change INTEGER NOT NULL,
+			reason          TEXT    NOT NULL,
+			note            TEXT,
+			receipt_id      INTEGER REFERENCES receipts(id),
+			created_at      INTEGER NOT NULL DEFAULT (unixepoch())
+		);
 	`)
 	if err != nil {
 		return err

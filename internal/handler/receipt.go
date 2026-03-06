@@ -24,6 +24,14 @@ func (h *Handler) CreateReceipt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Stock check — re-validate at checkout in case stock changed since items were added to cart
+	for _, ci := range cart {
+		if stock := h.Stock.CurrentStock(ci.ItemID); stock < ci.Quantity {
+			http.Redirect(w, r, "/?error="+ci.Description+" is out of stock.", http.StatusSeeOther)
+			return
+		}
+	}
+
 	var items []db.ReceiptItem
 	for _, ci := range cart {
 		items = append(items, db.ReceiptItem{

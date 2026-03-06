@@ -88,6 +88,18 @@ func (s *Session) Snapshot() ([]CartItem, float64) {
 	return cart, total
 }
 
+// CartQuantity returns the current quantity in the cart for a given item ID (0 if absent).
+func (s *Session) CartQuantity(itemID int64) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, ci := range s.Cart {
+		if ci.ItemID == itemID {
+			return ci.Quantity
+		}
+	}
+	return 0
+}
+
 func (s *Session) Clear() {
 	s.mu.Lock()
 	defer s.mu.Unlock()

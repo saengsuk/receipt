@@ -1,0 +1,143 @@
+package templates
+
+import (
+	"fmt"
+	"receipt/internal/db"
+	"strconv"
+)
+
+templ AdminStockPage(items []db.ItemWithStock, allItems []db.Item) {
+	@Layout("Admin — Stock") {
+		<h1>Stock</h1>
+		<details>
+			<summary>Restock Item</summary>
+			<form method="POST" action="/admin/stock/restock">
+				<div class="grid">
+					<select name="item_id" required>
+						<option value="">Select item…</option>
+						for _, item := range allItems {
+							<option value={ strconv.FormatInt(item.ID, 10) }>{ item.Code } — { item.Description }</option>
+						}
+					</select>
+					<input type="number" name="quantity" placeholder="Quantity" min="1" required/>
+					<input type="text" name="note" placeholder="Note (optional)"/>
+				</div>
+				<button type="submit">Add Stock</button>
+			</form>
+		</details>
+		<details>
+			<summary>Swap / Exchange</summary>
+			<p><small>Student returns one item and receives a replacement (e.g. wrong size).</small></p>
+			<form method="POST" action="/admin/stock/swap">
+				<div class="grid">
+					<input type="text" name="student_id" placeholder="Student ID (optional)"/>
+					<input type="number" name="quantity" placeholder="Quantity" min="1" required/>
+				</div>
+				<div class="grid">
+					<label>
+						Item returned (goes back to stock)
+						<select name="in_item_id" required>
+							<option value="">Select item…</option>
+							for _, item := range allItems {
+								<option value={ strconv.FormatInt(item.ID, 10) }>{ item.Code } — { item.Description }</option>
+							}
+						</select>
+					</label>
+					<label>
+						Replacement given out
+						<select name="out_item_id" required>
+							<option value="">Select item…</option>
+							for _, item := range allItems {
+								<option value={ strconv.FormatInt(item.ID, 10) }>{ item.Code } — { item.Description }</option>
+							}
+						</select>
+					</label>
+				</div>
+				<button type="submit">Process Swap</button>
+			</form>
+		</details>
+		<figure>
+			<table>
+				<thead>
+					<tr>
+						<th>Code</th>
+						<th>Description</th>
+						<th>Current Stock</th>
+						<th>History</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, iws := range items {
+						<tr>
+							<td>{ iws.Item.Code }</td>
+							<td>{ iws.Item.Description }</td>
+							<td>
+								if iws.CurrentStock <= 5 {
+									<strong class="pico-color-red-500">{ strconv.Itoa(iws.CurrentStock) } ⚠</strong>
+								} else {
+									{ strconv.Itoa(iws.CurrentStock) }
+								}
+							</td>
+							<td>
+								<a href={ templ.SafeURL(fmt.Sprintf("/admin/stock/%d/movements", iws.Item.ID)) }>View</a>
+							</td>
+						</tr>
+					}
+					if len(items) == 0 {
+						<tr>
+							<td colspan="4"><em>No active items.</em></td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</figure>
+	}
+}
+
+templ AdminStockMovementsPage(item db.Item, movements []db.StockMovement) {
+	@Layout("Stock History") {
+		<h1>Stock History — { item.Code } { item.Description }</h1>
+		<p><a href="/admin/stock">← Back to Stock</a></p>
+		<figure>
+			<table>
+				<thead>
+					<tr>
+						<th>Date</th>
+						<th>Change</th>
+						<th>Reason</th>
+						<th>Note</th>
+						<th>Receipt</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, m := range movements {
+						<tr>
+							<td>{ m.CreatedAt.Format("02 Jan 2006 15:04") }</td>
+							<td>
+								if m.QuantityChange > 0 {
+									<span class="pico-color-green-500">+{ strconv.Itoa(m.QuantityChange) }</span>
+								} else {
+									<span class="pico-color-red-500">{ strconv.Itoa(m.QuantityChange) }</span>
+								}
+							</td>
+							<td>{ m.Reason }</td>
+							<td>{ m.Note }</td>
+							<td>
+								if m.ReceiptID != nil {
+									<a href={ templ.SafeURL(fmt.Sprintf("/admin/receipts/%d/pdf", *m.ReceiptID)) }>#{ strconv.FormatInt(*m.ReceiptID, 10) }</a>
+								} else {
+									<span class="pico-color-grey-400">—</span>
+								}
+							</td>
+						</tr>
+					}
+					if len(movements) == 0 {
+						<tr>
+							<td colspan="5"><em>No movements yet.</em></td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</figure>
+	}
+}

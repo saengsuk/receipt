@@ -5,7 +5,7 @@ import (
 	"receipt/internal/session"
 )
 
-templ IndexPage(cart []session.CartItem, total float64, student *db.Student, errMsg string) {
+templ IndexPage(cart []session.CartItem, total float64, student *db.Student, errMsg string, stockMap map[int64]int) {
 	@Layout("POS") {
 		if errMsg != "" {
 			<article class="pico-background-red-100">
@@ -38,7 +38,7 @@ templ IndexPage(cart []session.CartItem, total float64, student *db.Student, err
 			</script>
 		</section>
 		<div id="cart-section">
-			@CartSection(cart, total, "")
+			@CartSection(cart, total, "", stockMap)
 		</div>
 		<hr/>
 		<section>

@@ -7,7 +7,7 @@ import (
 )
 
 // CartSection is returned by HTMX cart endpoints and replaces #cart-section innerHTML.
-templ CartSection(cart []session.CartItem, total float64, errMsg string) {
+templ CartSection(cart []session.CartItem, total float64, errMsg string, stockMap map[int64]int) {
 	if errMsg != "" {
 		<p class="pico-color-red-500">{ errMsg }</p>
 	}
@@ -30,7 +30,17 @@ templ CartSection(cart []session.CartItem, total float64, errMsg string) {
 					for _, item := range cart {
 						<tr>
 							<td>{ item.Code }</td>
-							<td>{ item.Description }</td>
+							<td>
+								{ item.Description }
+								{ " " }
+								if stock, ok := stockMap[item.ItemID]; ok {
+									if stock - item.Quantity < 0 {
+										<small class="pico-color-red-500">(stock: { strconv.Itoa(stock) })</small>
+									} else {
+										<small class="pico-color-grey-500">(stock: { strconv.Itoa(stock) })</small>
+									}
+								}
+							</td>
 							<td>{ fmt.Sprintf("฿%.2f", item.Price) }</td>
 							<td>
 								<input

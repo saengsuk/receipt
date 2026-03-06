@@ -17,6 +17,7 @@ type Handler struct {
 	Items       db.ItemRepository
 	Students    db.StudentRepository
 	Receipts    db.ReceiptRepository
+	Stock       db.StockRepository
 	Sessions    *session.Store
 	LogoDataURI string
 	PDF         func(html string) ([]byte, error)
@@ -39,9 +40,15 @@ func renderToString(c templ.Component) (string, error) {
 func (h *Handler) Index(w http.ResponseWriter, r *http.Request) {
 	sess := h.Sessions.GetOrCreate(w, r)
 	cart, total := sess.Snapshot()
-
 	errMsg := r.URL.Query().Get("error")
+	stockMap := h.buildStockMap(cart)
+	renderHTML(w, http.StatusOK, templates.IndexPage(cart, total, sess.ConfirmedStudent, errMsg, stockMap))
+}
 
-	component := templates.IndexPage(cart, total, sess.ConfirmedStudent, errMsg)
-	renderHTML(w, http.StatusOK, component)
+func (h *Handler) buildStockMap(cart []session.CartItem) map[int64]int {
+	stockMap := make(map[int64]int)
+	for _, ci := range cart {
+		stockMap[ci.ItemID] = h.Stock.CurrentStock(ci.ItemID)
+	}
+	return stockMap
 }
